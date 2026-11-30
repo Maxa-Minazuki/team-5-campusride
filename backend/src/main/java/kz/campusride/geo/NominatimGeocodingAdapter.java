@@ -9,11 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import kz.campusride.config.CampusRideProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -38,16 +35,13 @@ public class NominatimGeocodingAdapter implements GeocodingPort {
     private final RestClient client;
     private final Map<String, List<GeoPlace>> searchCache = Collections.synchronizedMap(new LruCache<>(CACHE_SIZE));
 
-    public NominatimGeocodingAdapter(RestClient.Builder builder, CampusRideProperties properties) {
-        CampusRideProperties.Geocoding settings = properties.geocoding();
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(settings.timeout());
-        factory.setReadTimeout(settings.timeout());
-        this.client = builder
-                .baseUrl(settings.baseUrl())
-                .requestFactory(factory)
-                .defaultHeader(HttpHeaders.USER_AGENT, settings.userAgent())
-                .build();
+    /**
+     * Creates the adapter.
+     *
+     * @param geocodingRestClient client configured in {@code GeocodingConfig} (base URL, timeouts, User-Agent)
+     */
+    public NominatimGeocodingAdapter(RestClient geocodingRestClient) {
+        this.client = geocodingRestClient;
     }
 
     @Override
