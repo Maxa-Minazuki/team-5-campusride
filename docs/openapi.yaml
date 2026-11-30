@@ -1,0 +1,1664 @@
+openapi: 3.1.0
+info:
+  title: CampusRide API
+  description: "Student ride-sharing platform. Log in via /api/v1/auth/login, then\
+    \ press Authorize and paste the token."
+  version: v1
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- bearerAuth: []
+tags:
+- name: Chat
+  description: "Trip chat (REST + STOMP /app/trips/{tripId}/chat)"
+- name: Bookings
+  description: Seat requests and driver decisions
+- name: Users
+  description: Profiles and faculties
+- name: Notifications
+  description: In-app notifications (also pushed to /user/queue/notifications)
+- name: Admin
+  description: Statistics and account moderation (ADMIN only)
+- name: Geocoding
+  description: Address search through OpenStreetMap (external API)
+- name: Auth
+  description: Registration and login
+- name: Trips
+  description: "Publishing, searching and driving trips"
+- name: Vehicles
+  description: Driver vehicles
+- name: Ratings
+  description: Mutual ratings after completed trips
+paths:
+  /api/v1/users/me:
+    get:
+      tags:
+      - Users
+      summary: Current user profile
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+    put:
+      tags:
+      - Users
+      summary: Update current user profile
+      operationId: update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+  /api/v1/vehicles:
+    post:
+      tags:
+      - Vehicles
+      summary: Register a vehicle
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVehicleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VehicleResponse"
+  /api/v1/trips:
+    get:
+      tags:
+      - Trips
+      summary: Search open trips (PostGIS radius filter + ordering strategy)
+      operationId: search
+      parameters:
+      - name: originLat
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+          maximum: 90.0
+          minimum: -90.0
+      - name: originLng
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+          maximum: 180.0
+          minimum: -180.0
+      - name: destinationLat
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+          maximum: 90.0
+          minimum: -90.0
+      - name: destinationLng
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+          maximum: 180.0
+          minimum: -180.0
+      - name: radiusKm
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+          maximum: 50.0
+          minimum: 0.5
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: seats
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          maximum: 8
+          minimum: 1
+      - name: strategy
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseTripResponse"
+    post:
+      tags:
+      - Trips
+      summary: Publish a trip
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTripRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+  /api/v1/trips/{tripId}/ratings:
+    post:
+      tags:
+      - Ratings
+      summary: Rate a participant of a completed trip
+      operationId: rate
+      parameters:
+      - name: tripId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RateRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RatingResponse"
+  /api/v1/trips/{tripId}/messages:
+    get:
+      tags:
+      - Chat
+      summary: "Chat history, newest first (participants only)"
+      operationId: history
+      parameters:
+      - name: tripId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseChatMessageResponse"
+    post:
+      tags:
+      - Chat
+      summary: "Send a message (participants only, while the trip is active)"
+      operationId: send
+      parameters:
+      - name: tripId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ChatMessageResponse"
+  /api/v1/trips/{tripId}/bookings:
+    get:
+      tags:
+      - Bookings
+      summary: All booking requests of a trip (driver only)
+      operationId: ofTrip
+      parameters:
+      - name: tripId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingResponse"
+    post:
+      tags:
+      - Bookings
+      summary: Request seats in a trip (seats are held while the request is pending)
+      operationId: create_2
+      parameters:
+      - name: tripId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+  /api/v1/trips/{id}/start:
+    post:
+      tags:
+      - Trips
+      summary: Start the trip (OPEN/FULL -> IN_PROGRESS); pending requests are rejected
+      operationId: start
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+  /api/v1/trips/{id}/complete:
+    post:
+      tags:
+      - Trips
+      summary: Complete the trip (IN_PROGRESS -> COMPLETED)
+      operationId: complete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+  /api/v1/trips/{id}/cancel:
+    post:
+      tags:
+      - Trips
+      summary: Cancel the trip (OPEN/FULL -> CANCELLED); all bookings are cancelled
+      operationId: cancel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+  /api/v1/notifications/{id}/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark one notification as read
+      operationId: markRead
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/v1/notifications/read-all:
+    post:
+      tags:
+      - Notifications
+      summary: Mark all notifications as read
+      operationId: markAllRead
+      responses:
+        "200":
+          description: OK
+  /api/v1/bookings/{id}/reject:
+    post:
+      tags:
+      - Bookings
+      summary: Driver rejects a pending request; seats are released
+      operationId: reject
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+  /api/v1/bookings/{id}/confirm:
+    post:
+      tags:
+      - Bookings
+      summary: Driver confirms a pending request
+      operationId: confirm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+  /api/v1/bookings/{id}/cancel:
+    post:
+      tags:
+      - Bookings
+      summary: Passenger cancels own booking before the trip starts; seats are released
+      operationId: cancel_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register with a university e-mail as PASSENGER or DRIVER
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Log in and receive a JWT access token
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /api/v1/admin/users/{id}/status:
+    patch:
+      tags:
+      - Admin
+      summary: Block or unblock a user
+      operationId: setStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+  /api/v1/vehicles/my:
+    get:
+      tags:
+      - Vehicles
+      summary: Active vehicles of the current driver
+      operationId: my
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleResponse"
+  /api/v1/users/{userId}/ratings:
+    get:
+      tags:
+      - Ratings
+      summary: Ratings received by a user
+      operationId: ofUser
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseRatingResponse"
+  /api/v1/users/{id}:
+    get:
+      tags:
+      - Users
+      summary: Public profile of another user (no contact data)
+      operationId: profile
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PublicUserResponse"
+  /api/v1/trips/{id}:
+    get:
+      tags:
+      - Trips
+      summary: Trip page with permissions of the current user
+      operationId: details
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripDetailsResponse"
+  /api/v1/trips/{id}/participants:
+    get:
+      tags:
+      - Trips
+      summary: Driver and confirmed passengers (participants only)
+      operationId: participants
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParticipantResponse"
+  /api/v1/trips/my:
+    get:
+      tags:
+      - Trips
+      summary: Trips published by the current driver
+      operationId: myTrips
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseTripResponse"
+  /api/v1/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: "Notifications, newest first"
+      operationId: list
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseNotificationResponse"
+  /api/v1/notifications/unread-count:
+    get:
+      tags:
+      - Notifications
+      summary: Number of unread notifications
+      operationId: unreadCount
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+                  format: int64
+  /api/v1/geo/search:
+    get:
+      tags:
+      - Geocoding
+      summary: Find addresses in Kazakhstan
+      operationId: search_1
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 3
+      - name: lang
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ru
+          pattern: ^(kk|ru|en)$
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeoPlace"
+  /api/v1/geo/reverse:
+    get:
+      tags:
+      - Geocoding
+      summary: Address of a point picked on the map (204 if unknown)
+      operationId: reverse
+      parameters:
+      - name: lat
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+          maximum: 90.0
+          minimum: -90.0
+      - name: lng
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+          maximum: 180.0
+          minimum: -180.0
+      - name: lang
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ru
+          pattern: ^(kk|ru|en)$
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/GeoPlace"
+  /api/v1/faculties:
+    get:
+      tags:
+      - Users
+      summary: List of university faculties
+      operationId: faculties
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FacultyResponse"
+  /api/v1/bookings/my:
+    get:
+      tags:
+      - Bookings
+      summary: Bookings of the current user
+      operationId: my_1
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseBookingResponse"
+  /api/v1/admin/users:
+    get:
+      tags:
+      - Admin
+      summary: "All users, newest first"
+      operationId: users
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseAdminUser"
+  /api/v1/admin/stats:
+    get:
+      tags:
+      - Admin
+      summary: Platform statistics
+      operationId: stats
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Stats"
+  /api/v1/vehicles/{id}:
+    delete:
+      tags:
+      - Vehicles
+      summary: Remove a vehicle that is not used by an active trip
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    UpdateProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 2
+        phone:
+          type: string
+          pattern: "^\\+?[0-9]{10,15}$"
+        facultyId:
+          type: integer
+          format: int64
+      required:
+      - fullName
+    FacultyResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        nameKk:
+          type: string
+        nameRu:
+          type: string
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+        fullName:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum:
+          - PASSENGER
+          - DRIVER
+          - ADMIN
+        faculty:
+          $ref: "#/components/schemas/FacultyResponse"
+        rating:
+          type: number
+          format: double
+        ratingCount:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    CreateVehicleRequest:
+      type: object
+      properties:
+        make:
+          type: string
+          maxLength: 50
+          minLength: 0
+        model:
+          type: string
+          maxLength: 50
+          minLength: 0
+        color:
+          type: string
+          maxLength: 30
+          minLength: 0
+        plateNumber:
+          type: string
+          minLength: 1
+          pattern: "^[A-Za-z0-9 -]{4,15}$"
+        seats:
+          type: integer
+          format: int32
+          maximum: 8
+          minimum: 1
+      required:
+      - color
+      - make
+      - model
+      - plateNumber
+      - seats
+    VehicleResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        make:
+          type: string
+        model:
+          type: string
+        color:
+          type: string
+        plateNumber:
+          type: string
+        seats:
+          type: integer
+          format: int32
+    CreateTripRequest:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+          format: int64
+        originAddress:
+          type: string
+          maxLength: 255
+          minLength: 0
+        originLat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        originLng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        destinationAddress:
+          type: string
+          maxLength: 255
+          minLength: 0
+        destinationLat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        destinationLng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        departureTime:
+          type: string
+          format: date-time
+        seats:
+          type: integer
+          format: int32
+          maximum: 8
+          minimum: 1
+        pricePerSeat:
+          type: integer
+          format: int32
+          maximum: 100000
+          minimum: 0
+        notes:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - departureTime
+      - destinationAddress
+      - destinationLat
+      - destinationLng
+      - originAddress
+      - originLat
+      - originLng
+      - pricePerSeat
+      - seats
+      - vehicleId
+    DriverInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        faculty:
+          $ref: "#/components/schemas/FacultyResponse"
+        rating:
+          type: number
+          format: double
+        ratingCount:
+          type: integer
+          format: int64
+    Place:
+      type: object
+      properties:
+        address:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+    TripResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        driver:
+          $ref: "#/components/schemas/DriverInfo"
+        vehicle:
+          $ref: "#/components/schemas/VehicleInfo"
+        origin:
+          $ref: "#/components/schemas/Place"
+        destination:
+          $ref: "#/components/schemas/Place"
+        departureTime:
+          type: string
+          format: date-time
+        totalSeats:
+          type: integer
+          format: int32
+        availableSeats:
+          type: integer
+          format: int32
+        pricePerSeat:
+          type: integer
+          format: int32
+        notes:
+          type: string
+        status:
+          type: string
+          enum:
+          - OPEN
+          - FULL
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+        distanceMeters:
+          type: integer
+          format: int64
+    VehicleInfo:
+      type: object
+      properties:
+        make:
+          type: string
+        model:
+          type: string
+        color:
+          type: string
+        plateNumber:
+          type: string
+    RateRequest:
+      type: object
+      properties:
+        rateeId:
+          type: integer
+          format: int64
+        score:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - rateeId
+      - score
+    RatingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        tripId:
+          type: integer
+          format: int64
+        raterId:
+          type: integer
+          format: int64
+        raterName:
+          type: string
+        rateeId:
+          type: integer
+          format: int64
+        score:
+          type: integer
+          format: int32
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    SendMessageRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - text
+    ChatMessageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        tripId:
+          type: integer
+          format: int64
+        senderId:
+          type: integer
+          format: int64
+        senderName:
+          type: string
+        content:
+          type: string
+        system:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    CreateBookingRequest:
+      type: object
+      properties:
+        seats:
+          type: integer
+          format: int32
+          maximum: 4
+          minimum: 1
+      required:
+      - seats
+    BookingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        tripId:
+          type: integer
+          format: int64
+        seats:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - REJECTED
+          - CANCELLED
+        createdAt:
+          type: string
+          format: date-time
+        trip:
+          $ref: "#/components/schemas/TripSummary"
+        passenger:
+          $ref: "#/components/schemas/PassengerSummary"
+    PassengerSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+    TripSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        originAddress:
+          type: string
+        destinationAddress:
+          type: string
+        departureTime:
+          type: string
+          format: date-time
+        pricePerSeat:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - OPEN
+          - FULL
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+        driverName:
+          type: string
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*\\p{L})(?=.*\\d).+$"
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 2
+        role:
+          type: string
+          enum:
+          - PASSENGER
+          - DRIVER
+          - ADMIN
+        facultyId:
+          type: integer
+          format: int64
+        phone:
+          type: string
+          pattern: "^\\+?[0-9]{10,15}$"
+      required:
+      - email
+      - fullName
+      - password
+      - role
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        user:
+          $ref: "#/components/schemas/UserResponse"
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    StatusRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+      - enabled
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - PASSENGER
+          - DRIVER
+          - ADMIN
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseRatingResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/RatingResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PublicUserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - PASSENGER
+          - DRIVER
+          - ADMIN
+        faculty:
+          $ref: "#/components/schemas/FacultyResponse"
+        rating:
+          type: number
+          format: double
+        ratingCount:
+          type: integer
+          format: int64
+    PageResponseTripResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PageResponseChatMessageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    TripDetailsResponse:
+      type: object
+      properties:
+        trip:
+          $ref: "#/components/schemas/TripResponse"
+        viewer:
+          $ref: "#/components/schemas/Viewer"
+    Viewer:
+      type: object
+      properties:
+        driver:
+          type: boolean
+        booking:
+          $ref: "#/components/schemas/ViewerBooking"
+        canBook:
+          type: boolean
+        canChat:
+          type: boolean
+    ViewerBooking:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+        seats:
+          type: integer
+          format: int32
+    ParticipantResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        tripRole:
+          type: string
+        rating:
+          type: number
+          format: double
+        ratedByMe:
+          type: boolean
+        canBeRated:
+          type: boolean
+    NotificationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum:
+          - BOOKING_REQUESTED
+          - BOOKING_CONFIRMED
+          - BOOKING_REJECTED
+          - BOOKING_CANCELLED
+          - TRIP_STARTED
+          - TRIP_COMPLETED
+          - TRIP_CANCELLED
+        tripId:
+          type: integer
+          format: int64
+        actorName:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseNotificationResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    GeoPlace:
+      type: object
+      properties:
+        label:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+    PageResponseBookingResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PageResponseAdminUser:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    Stats:
+      type: object
+      properties:
+        usersByRole:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        tripsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        bookingsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        ratings:
+          type: integer
+          format: int64
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
