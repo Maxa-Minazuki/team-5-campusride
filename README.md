@@ -10,12 +10,11 @@
 
 ## 1. Команда және рөлдер
 
-| Рөл | Мүше | Жауапкершілігі |
+| Мүше | Рөл | Жауапкершілігі |
 |---|---|---|
-| Team Lead / Architect | _аты-жөні_ | Архитектура, паттерндер жоспары, ADR, code review |
-| Backend Developer | _аты-жөні_ | Spring Boot API, дерекқор, WebSocket |
-| Frontend Developer | _аты-жөні_ | React клиенті, карта, интерфейс |
-| QA & DevOps Engineer | _аты-жөні_ | Тесттер, Docker Compose, GitHub Actions |
+| Анен Айқын | Team Lead / Architect | Архитектура, паттерндер жоспары, ADR, құжаттама, code review |
+| Амангелді Ануар | Backend Developer | Spring Boot API, дерекқор және PostGIS, қауіпсіздік, WebSocket |
+| Қайрат Ердана | Frontend Developer, QA & DevOps Engineer | React клиенті, карта, интерфейс; тесттер, Docker Compose, GitHub Actions |
 
 ## 2. Жоба сипаттамасы
 
