@@ -98,7 +98,8 @@ public class TripChatMediator implements ChatMediator {
 
     private void requireMember(Trip trip, Long userId) {
         if (!members(trip).contains(userId)) {
-            throw new ForbiddenException("NOT_PARTICIPANT", "Only the driver and confirmed passengers can use the chat");
+            throw new ForbiddenException("NOT_PARTICIPANT",
+                    "Only the driver and confirmed passengers can use the chat");
         }
     }
 

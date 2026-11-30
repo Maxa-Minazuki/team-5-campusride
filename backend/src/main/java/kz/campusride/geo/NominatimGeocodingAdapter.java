@@ -116,10 +116,11 @@ public class NominatimGeocodingAdapter implements GeocodingPort {
     /** Small LRU cache that keeps repeated lookups off the free public API. */
     private static final class LruCache<K, V> extends LinkedHashMap<K, V> {
 
+        private static final float LOAD_FACTOR = 0.75f;
         private final int capacity;
 
         LruCache(int capacity) {
-            super(capacity, 0.75f, true);
+            super(capacity, LOAD_FACTOR, true);
             this.capacity = capacity;
         }
 

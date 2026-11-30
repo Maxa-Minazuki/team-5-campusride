@@ -44,8 +44,10 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
 
     /**
      * Ids of open future trips, optionally near an origin and/or a destination.
-     * When a "has" flag is false the related coordinates are ignored.
+     * When a "has" flag is false the related coordinates are ignored. The long parameter
+     * list mirrors the bind variables of the native query; callers use TripSearchService.
      */
+    @SuppressWarnings("checkstyle:ParameterNumber")
     @Query(value = """
             SELECT t.id FROM trips t
             WHERE t.status = 'OPEN'

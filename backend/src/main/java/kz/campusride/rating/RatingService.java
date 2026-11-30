@@ -46,22 +46,8 @@ public class RatingService {
         if (trip.getStatus() != TripStatus.COMPLETED) {
             throw new ConflictException("TRIP_NOT_COMPLETED", "Ratings are allowed only after the trip is completed");
         }
-        Long driverId = trip.getDriver().getId();
-        boolean raterIsDriver = driverId.equals(raterId);
-        if (!raterIsDriver && !bookings.isConfirmedPassenger(tripId, raterId)) {
-            throw new ForbiddenException("NOT_PARTICIPANT", "Only trip participants can leave ratings");
-        }
         Long rateeId = request.rateeId();
-        if (rateeId.equals(raterId)) {
-            throw new BadRequestException("SELF_RATING", "You cannot rate yourself");
-        }
-        boolean validPair = raterIsDriver
-                ? bookings.isConfirmedPassenger(tripId, rateeId)
-                : driverId.equals(rateeId);
-        if (!validPair) {
-            throw new BadRequestException("INVALID_RATEE",
-                    "Passengers rate the driver and the driver rates passengers of this trip");
-        }
+        requireDriverPassengerPair(trip, raterId, rateeId);
         if (ratingRepository.existsByTripIdAndRaterIdAndRateeId(tripId, raterId, rateeId)) {
             throw new ConflictException("ALREADY_RATED", "You have already rated this user for this trip");
         }
@@ -71,6 +57,25 @@ public class RatingService {
         String comment = request.comment() == null || request.comment().isBlank() ? null : request.comment().strip();
         Rating saved = ratingRepository.save(new Rating(trip, rater, ratee, request.score(), comment, now));
         return RatingResponse.from(saved);
+    }
+
+    /** Rater must be a participant and the pair must be driver -&gt; passenger or passenger -&gt; driver. */
+    private void requireDriverPassengerPair(Trip trip, Long raterId, Long rateeId) {
+        Long driverId = trip.getDriver().getId();
+        boolean raterIsDriver = driverId.equals(raterId);
+        if (!raterIsDriver && !bookings.isConfirmedPassenger(trip.getId(), raterId)) {
+            throw new ForbiddenException("NOT_PARTICIPANT", "Only trip participants can leave ratings");
+        }
+        if (rateeId.equals(raterId)) {
+            throw new BadRequestException("SELF_RATING", "You cannot rate yourself");
+        }
+        boolean validPair = raterIsDriver
+                ? bookings.isConfirmedPassenger(trip.getId(), rateeId)
+                : driverId.equals(rateeId);
+        if (!validPair) {
+            throw new BadRequestException("INVALID_RATEE",
+                    "Passengers rate the driver and the driver rates passengers of this trip");
+        }
     }
 
     @Transactional(readOnly = true)
