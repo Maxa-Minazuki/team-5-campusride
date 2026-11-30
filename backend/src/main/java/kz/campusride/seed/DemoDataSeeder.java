@@ -82,7 +82,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             return;
         }
         String hash = passwordEncoder.encode(DEMO_PASSWORD);
-        user("admin@campus.edu.kz", "CampusRide Admin", Role.ADMIN, null, hash);
+        user("admin@campus.edu.kz", "Ерлан Бекұлы", Role.ADMIN, null, hash);
         User aidar = user("aidar@campus.edu.kz", "Айдар Сейітов", Role.DRIVER, "IT", hash);
         User dana = user("dana@campus.edu.kz", "Дана Ермекова", Role.DRIVER, "BUS", hash);
         User timur = user("timur@campus.edu.kz", "Тимур Ахметов", Role.DRIVER, "ENG", hash);
