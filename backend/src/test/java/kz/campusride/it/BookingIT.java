@@ -14,11 +14,16 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import kz.campusride.trip.StaleTripExpirer;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 class BookingIT extends AbstractIntegrationTest {
 
     private static final int COMPETITORS = 6;
+
+    @Autowired
+    private StaleTripExpirer expirer;
 
     @Test
     void shouldGiveLastSeatToExactlyOnePassenger_underConcurrentRequests() throws Exception {
@@ -99,6 +104,25 @@ class BookingIT extends AbstractIntegrationTest {
         assertThat(mine.get("content").get(0).get("status").asText()).isEqualTo("REJECTED");
         call(post("/api/v1/trips/" + tripId + "/bookings"), latecomer, Map.of("seats", 1))
                 .andExpect(jsonPath("$.code").value("TRIP_NOT_BOOKABLE"));
+    }
+
+    @Test
+    void shouldExpireTripNeverStarted_andReleasePassengers() throws Exception {
+        String driver = register("DRIVER");
+        String passenger = register("PASSENGER");
+        long tripId = createTrip(driver, 2, Duration.ofHours(2));
+        book(passenger, tripId);
+        jdbc.update("update trips set departure_time = now() - interval '3 hours' where id = ?", tripId);
+
+        int expired = expirer.expireStaleTrips();
+
+        assertThat(expired).isEqualTo(1);
+        call(get("/api/v1/trips/" + tripId), passenger, null)
+                .andExpect(jsonPath("$.trip.status").value("CANCELLED"));
+        call(get("/api/v1/bookings/my"), passenger, null)
+                .andExpect(jsonPath("$.content[0].status").value("CANCELLED"));
+        call(get("/api/v1/notifications"), passenger, null)
+                .andExpect(jsonPath("$.content[0].type").value("TRIP_CANCELLED"));
     }
 
     private List<Long> searchIds(String token) throws Exception {

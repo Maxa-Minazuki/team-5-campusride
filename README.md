@@ -154,7 +154,7 @@ docker compose up --build     # бірінші рет ~5 минут
 ## 7. Тесттер және жабу
 
 ```bash
-cd backend && ./mvnw verify        # Checkstyle + 89 unit + 14 integration (Testcontainers) + JaCoCo
+cd backend && ./mvnw verify        # Checkstyle + 89 unit + 15 integration (Testcontainers) + JaCoCo
 cd frontend && npm test            # 19 Vitest тесті
 cd frontend && npx playwright test # 2 e2e сценарий (алдымен docker compose up)
 ```
