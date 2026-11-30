@@ -138,6 +138,22 @@ public class TripService {
     }
 
     /**
+     * System cancellation of a trip that was never started (see {@link StaleTripExpirer}).
+     * Uses the same state transition and events as a cancellation by the driver.
+     *
+     * @param tripId trip id
+     */
+    @Transactional
+    public void expire(Long tripId) {
+        Trip trip = tripRepository.findByIdForUpdate(tripId)
+                .orElseThrow(() -> new NotFoundException("TRIP_NOT_FOUND", "Trip not found"));
+        List<Long> passengers = bookings.confirmedPassengerIds(tripId);
+        trip.cancel();
+        bookings.cancelAllActive(trip);
+        publish(TripEvent.Type.CANCELLED, trip, passengers);
+    }
+
+    /**
      * Driver and confirmed passengers of a trip, visible only to the participants themselves.
      *
      * @param tripId   trip id

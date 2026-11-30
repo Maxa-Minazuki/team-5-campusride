@@ -42,6 +42,10 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
 
     long countByStatus(TripStatus status);
 
+    @Query("select t.id from Trip t where t.status in :statuses and t.departureTime < :before")
+    List<Long> findIdsByStatusInAndDepartureBefore(@Param("statuses") Collection<TripStatus> statuses,
+                                                   @Param("before") Instant before);
+
     /**
      * Ids of open future trips, optionally near an origin and/or a destination.
      * When a "has" flag is false the related coordinates are ignored. The long parameter
