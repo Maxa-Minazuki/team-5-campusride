@@ -98,6 +98,10 @@ public class Trip {
         return state().chatOpen();
     }
 
+    public boolean areBookingsEditable() {
+        return state().bookingsEditable();
+    }
+
     public void reserveSeats(int seats) {
         state().reserveSeats(this, seats);
     }

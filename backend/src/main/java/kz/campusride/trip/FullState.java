@@ -18,6 +18,11 @@ final class FullState implements TripState {
     }
 
     @Override
+    public boolean bookingsEditable() {
+        return true;
+    }
+
+    @Override
     public void reserveSeats(Trip trip, int seats) {
         throw new ConflictException("TRIP_FULL", "No free seats left in this trip");
     }

@@ -22,6 +22,11 @@ interface TripState {
         return false;
     }
 
+    /** Whether the driver may still confirm/reject requests and passengers may still leave. */
+    default boolean bookingsEditable() {
+        return false;
+    }
+
     default void reserveSeats(Trip trip, int seats) {
         throw new ConflictException("TRIP_NOT_BOOKABLE", "Trip in status " + status() + " cannot be booked");
     }

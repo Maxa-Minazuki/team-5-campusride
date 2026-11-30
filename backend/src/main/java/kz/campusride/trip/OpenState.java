@@ -23,6 +23,11 @@ final class OpenState implements TripState {
     }
 
     @Override
+    public boolean bookingsEditable() {
+        return true;
+    }
+
+    @Override
     public void reserveSeats(Trip trip, int seats) {
         if (seats > trip.getAvailableSeats()) {
             throw new ConflictException("NOT_ENOUGH_SEATS",
