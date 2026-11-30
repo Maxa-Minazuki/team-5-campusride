@@ -154,13 +154,20 @@
                         </goals>
                     </execution>
                     <execution>
+                        <!-- Runs after failsafe, so the report covers unit and integration tests together. -->
                         <id>report</id>
-                        <phase>test</phase>
+                        <phase>verify</phase>
                         <goals>
                             <goal>report</goal>
                         </goals>
                     </execution>
                 </executions>
+                <configuration>
+                    <excludes>
+                        <exclude>kz/campusride/CampusRideApplication.class</exclude>
+                        <exclude>kz/campusride/seed/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
