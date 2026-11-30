@@ -1,0 +1,252 @@
+/* CampusRide design tokens.
+   One bold idea: the trip "ticket" with a route line and seat dots.
+   Everything else stays quiet: white paper, ink text, mint for action. */
+:root {
+  --paper: #ffffff;
+  --mist: #f3f8f6;          /* quiet surface for panels */
+  --line: #e1eae6;          /* borders and dividers */
+  --ink: #13211c;           /* text */
+  --ink-soft: #55665f;      /* secondary text */
+  --mint: #10b981;          /* action, origin point */
+  --mint-deep: #065f46;     /* text on mint tint, hover */
+  --mint-tint: #e7f8f1;
+  --amber: #f59e0b;         /* destination point, attention */
+  --amber-tint: #fff5e1;
+  --danger: #c2410c;
+  --danger-tint: #fff1eb;
+
+  --font-display: 'Unbounded', 'Onest Variable', system-ui, sans-serif;
+  --font-body: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Type scale (1.25) */
+  --t-xs: 0.8rem;
+  --t-sm: 0.9rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.563rem;
+  --t-2xl: 1.953rem;
+  --t-3xl: clamp(2.2rem, 5vw, 3.6rem);
+
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --shadow-ticket: 0 1px 0 var(--line), 0 10px 24px -18px rgba(19, 33, 28, 0.45);
+  --header-h: 64px;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.5em;
+}
+
+h1 { font-size: var(--t-2xl); }
+h2 { font-size: var(--t-xl); }
+h3 { font-size: var(--t-lg); }
+
+p { margin: 0 0 1em; max-width: 68ch; }
+
+a {
+  color: var(--mint-deep);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- layout ---------- */
+.page {
+  width: min(1120px, 100% - 32px);
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+
+.page--narrow { width: min(560px, 100% - 32px); }
+
+.stack > * + * { margin-top: 16px; }
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.muted { color: var(--ink-soft); }
+.small { font-size: var(--t-sm); }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  font: 600 var(--t-md) / 1 var(--font-body);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn--primary { background: var(--mint); color: #fff; }
+.btn--primary:hover:not(:disabled) { background: var(--mint-deep); }
+.btn--ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn--ghost:hover:not(:disabled) { border-color: var(--ink); }
+.btn--danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.btn--danger:hover:not(:disabled) { background: var(--danger-tint); }
+.btn--small { min-height: 36px; padding: 0 14px; font-size: var(--t-sm); }
+.btn--block { width: 100%; }
+
+/* ---------- forms ---------- */
+.field { display: grid; gap: 6px; }
+
+.field label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.textarea { min-height: 88px; resize: vertical; }
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px var(--mint-tint);
+}
+
+.field-error { color: var(--danger); font-size: var(--t-sm); }
+
+.form-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+/* ---------- panels and notices ---------- */
+.panel {
+  background: var(--mist);
+  border-radius: var(--r-md);
+  padding: 20px;
+}
+
+.panel--outline {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+}
+
+.notice {
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  background: var(--mint-tint);
+  color: var(--mint-deep);
+  font-size: var(--t-sm);
+}
+
+.notice--error { background: var(--danger-tint); color: var(--danger); }
+.notice--warn { background: var(--amber-tint); color: #8a5300; }
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  background: var(--mist);
+  color: var(--ink-soft);
+}
+
+.badge--OPEN,
+.badge--CONFIRMED { background: var(--mint-tint); color: var(--mint-deep); }
+.badge--FULL,
+.badge--PENDING,
+.badge--IN_PROGRESS { background: var(--amber-tint); color: #8a5300; }
+.badge--CANCELLED,
+.badge--REJECTED { background: var(--danger-tint); color: var(--danger); }
+
+.empty {
+  padding: 40px 24px;
+  text-align: center;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r-md);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1.5px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.tab {
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  font: 600 var(--t-md) var(--font-body);
+  color: var(--ink-soft);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1.5px;
+}
+
+.tab[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--mint); }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
