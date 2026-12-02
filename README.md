@@ -125,6 +125,10 @@ erDiagram
 
 **Алдын ала талаптар:** Docker Desktop (Docker Compose v2). Әзірлеу үшін қосымша: JDK 21+, Node.js 22+.
 
+**Ең оңай жолы (Windows):** `start.bat` екі рет басыңыз — Docker қосылады, жоба жаңа демо-деректермен көтеріледі, сайт браузерде өзі ашылады. Тоқтату — `stop.bat`. Деректерді сақтап іске қосу: `start.bat keep`.
+
+Немесе қолмен:
+
 ```bash
 git clone https://github.com/Maxa-Minazuki/team-5-campusride.git
 cd team-5-campusride
