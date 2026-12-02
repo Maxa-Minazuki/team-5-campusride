@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import kz.campusride.booking.BookingRepository;
 import kz.campusride.common.BadRequestException;
+import kz.campusride.complaint.ComplaintRepository;
 import kz.campusride.rating.RatingRepository;
 import kz.campusride.trip.TripRepository;
 import kz.campusride.user.Role;
@@ -31,6 +32,8 @@ class AdminServiceTest {
     private BookingRepository bookingRepository;
     @Mock
     private RatingRepository ratingRepository;
+    @Mock
+    private ComplaintRepository complaintRepository;
     @Mock
     private UserService userService;
     @InjectMocks

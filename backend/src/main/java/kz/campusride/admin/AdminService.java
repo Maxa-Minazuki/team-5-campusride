@@ -7,6 +7,8 @@ import kz.campusride.booking.BookingRepository;
 import kz.campusride.booking.BookingStatus;
 import kz.campusride.common.BadRequestException;
 import kz.campusride.common.PageResponse;
+import kz.campusride.complaint.ComplaintRepository;
+import kz.campusride.complaint.ComplaintStatus;
 import kz.campusride.rating.RatingRepository;
 import kz.campusride.trip.TripRepository;
 import kz.campusride.trip.TripStatus;
@@ -32,15 +34,17 @@ public class AdminService {
     private final TripRepository tripRepository;
     private final BookingRepository bookingRepository;
     private final RatingRepository ratingRepository;
+    private final ComplaintRepository complaintRepository;
     private final UserService userService;
 
     public AdminService(UserRepository userRepository, TripRepository tripRepository,
                         BookingRepository bookingRepository, RatingRepository ratingRepository,
-                        UserService userService) {
+                        ComplaintRepository complaintRepository, UserService userService) {
         this.userRepository = userRepository;
         this.tripRepository = tripRepository;
         this.bookingRepository = bookingRepository;
         this.ratingRepository = ratingRepository;
+        this.complaintRepository = complaintRepository;
         this.userService = userService;
     }
 
@@ -58,7 +62,8 @@ public class AdminService {
         for (BookingStatus status : BookingStatus.values()) {
             bookings.put(status, bookingRepository.countByStatus(status));
         }
-        return new Stats(users, trips, bookings, ratingRepository.count());
+        return new Stats(users, trips, bookings, ratingRepository.count(),
+                complaintRepository.countByStatus(ComplaintStatus.OPEN));
     }
 
     @Transactional(readOnly = true)
@@ -93,9 +98,10 @@ public class AdminService {
      * @param tripsByStatus  trips per status
      * @param bookingsByStatus bookings per status
      * @param ratings        total ratings
+     * @param openComplaints complaints waiting for review
      */
     public record Stats(Map<Role, Long> usersByRole, Map<TripStatus, Long> tripsByStatus,
-                        Map<BookingStatus, Long> bookingsByStatus, long ratings) {
+                        Map<BookingStatus, Long> bookingsByStatus, long ratings, long openComplaints) {
     }
 
     /**

@@ -10,5 +10,6 @@ public enum NotificationType {
     BOOKING_CANCELLED,
     TRIP_STARTED,
     TRIP_COMPLETED,
-    TRIP_CANCELLED
+    TRIP_CANCELLED,
+    COMPLAINT_FILED
 }

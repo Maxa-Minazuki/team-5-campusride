@@ -1,7 +1,10 @@
 package kz.campusride.notification;
 
 import kz.campusride.booking.BookingEvent;
+import kz.campusride.complaint.ComplaintEvent;
 import kz.campusride.trip.TripEvent;
+import kz.campusride.user.Role;
+import kz.campusride.user.UserRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +18,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class NotificationEventListener {
 
     private final NotificationService notifications;
+    private final UserRepository userRepository;
 
-    public NotificationEventListener(NotificationService notifications) {
+    public NotificationEventListener(NotificationService notifications, UserRepository userRepository) {
         this.notifications = notifications;
+        this.userRepository = userRepository;
     }
 
     @TransactionalEventListener
@@ -36,6 +41,14 @@ public class NotificationEventListener {
             case CANCELLED_WITH_TRIP -> notifications.notify(event.passengerId(), NotificationType.TRIP_CANCELLED,
                     event.tripId(), null);
         }
+    }
+
+    /** Every active administrator learns about a new complaint. */
+    @TransactionalEventListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onComplaint(ComplaintEvent event) {
+        userRepository.findActiveIdsByRole(Role.ADMIN).forEach(adminId ->
+                notifications.notify(adminId, NotificationType.COMPLAINT_FILED, event.tripId(), event.reportedName()));
     }
 
     @TransactionalEventListener
