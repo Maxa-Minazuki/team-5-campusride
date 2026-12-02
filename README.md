@@ -155,13 +155,15 @@ docker compose up --build     # бірінші рет ~5 минут
 
 **Продакшен:** `PRODUCTION=true` болса, сервер әдепкі JWT құпиясымен және демо-аккаунттармен іске қосылмайды — `JWT_SECRET` және `SEED_DEMO_DATA=false` міндетті.
 
+**Тірі демо (автопилот):** `demo-autopilot.bat` файлын екі рет басыңыз — демо-деректер жаңарады, браузер терезелері ашылып, сайт өзі барлық рөлді көрсетеді (қазақша түсіндірмелермен). Чат кезінде жолаушы мен жүргізушінің терезелері қатар ашылады.
+
 **Әзірлеу режимі** (hot reload): `docker compose up db`, содан кейін `cd backend && ./mvnw spring-boot:run` және `cd frontend && npm install && npm run dev` → http://localhost:5173.
 
 ## 7. Тесттер және жабу
 
 ```bash
 cd backend && ./mvnw verify        # Checkstyle + 97 unit + 18 integration (Testcontainers) + JaCoCo
-cd frontend && npm test            # 19 Vitest тесті
+cd frontend && npm test            # 22 Vitest тесті
 cd frontend && npx playwright test # 2 e2e сценарий (алдымен docker compose up)
 ```
 
