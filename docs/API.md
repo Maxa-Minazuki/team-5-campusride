@@ -42,6 +42,14 @@
 | POST | `/notifications/read-all` | кез келген | Барлығы оқылды | 204 |
 | GET | `/geo/search?q=&lang=` | кез келген | Мекенжай іздеу (OpenStreetMap) | 200 |
 | GET | `/geo/reverse?lat=&lng=&lang=` | кез келген | Нүктенің мекенжайы | 200 / 204 |
+| POST | `/trips/{id}/complaints` | қатысушы | Басқа қатысушыға шағым | 201 |
+| POST | `/trips/{id}/share` | қатысушы | Сапардың жария сілтемесі | 200 |
+| GET | `/public/trips/{token}` | — | Сілтеме бойынша сапар (байланыс деректерісіз) | 200 |
+| GET | `/telegram` | кез келген | Telegram боты қолжетімді ме, қосылған ба | 200 |
+| POST | `/telegram/link` | кез келген | Ботты қосатын бір реттік t.me сілтемесі | 200 |
+| DELETE | `/telegram/link` | кез келген | Telegram хабарламаларын өшіру | 204 |
+| GET | `/admin/complaints?status=OPEN` | ADMIN | Шағымдар | 200 |
+| POST | `/admin/complaints/{id}/resolve` | ADMIN | Шағым қаралды | 200 |
 | GET | `/admin/stats` | ADMIN | Статистика | 200 |
 | GET | `/admin/users` | ADMIN | Пайдаланушылар | 200 |
 | PATCH | `/admin/users/{id}/status` | ADMIN | Бұғаттау / бұғаттан шығару | 200 |
@@ -101,7 +109,8 @@ HTTP/1.1 409 Conflict
 | `OWN_TRIP`, `SELF_RATING`, `INVALID_RATEE`, `ORIGIN_REQUIRED`, `UNKNOWN_STRATEGY`, `ROUTE_TOO_SHORT`, `DEPARTURE_TOO_SOON`, `INVALID_SEATS` | 400 | Бизнес-ереже |
 | `UNAUTHORIZED`, `BAD_CREDENTIALS` | 401 | Токен жоқ / жарамсыз, қате құпиясөз |
 | `FORBIDDEN`, `NOT_TRIP_DRIVER`, `NOT_PARTICIPANT`, `NOT_BOOKING_OWNER`, `ACCOUNT_BLOCKED` | 403 | Құқық жоқ |
-| `TRIP_NOT_FOUND`, `BOOKING_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | 404 | Табылмады |
+| `TRIP_NOT_FOUND`, `BOOKING_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `SHARE_NOT_FOUND`, `COMPLAINT_NOT_FOUND` | 404 | Табылмады |
+| `TOO_MANY_ATTEMPTS` | 429 | 5 сәтсіз кіруден кейін 15 минут күту (`Retry-After` тақырыбы) |
 | `TRIP_FULL`, `NOT_ENOUGH_SEATS`, `ALREADY_BOOKED`, `TRIP_NOT_BOOKABLE`, `TRIP_DEPARTED`, `TRIP_NOT_EDITABLE`, `TRIP_ILLEGAL_TRANSITION`, `BOOKING_ILLEGAL_TRANSITION`, `TOO_EARLY_TO_START`, `CHAT_CLOSED`, `ALREADY_RATED`, `EMAIL_TAKEN`, `PLATE_TAKEN`, `VEHICLE_IN_USE` | 409 | Ағымдағы күймен қақтығыс |
 
 ## WebSocket (STOMP)

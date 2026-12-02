@@ -1,7 +1,7 @@
 # CampusRide — Студенттердің бірлескен сапар сервисі
 
 [![CI](https://github.com/Maxa-Minazuki/team-5-campusride/actions/workflows/ci.yml/badge.svg)](https://github.com/Maxa-Minazuki/team-5-campusride/actions/workflows/ci.yml)
-![Coverage](https://img.shields.io/badge/backend%20coverage-88%25-brightgreen)
+![Coverage](https://img.shields.io/badge/backend%20coverage-86%25-brightgreen)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
@@ -33,7 +33,10 @@
 - Сапар циклі: `OPEN → FULL → IN_PROGRESS → COMPLETED / CANCELLED`
 - WebSocket (STOMP) арқылы нақты уақыттағы сапар чаты мен хабарламалар
 - Сапардан кейін өзара бағалау және рейтинг
-- Әкімші панелі: статистика, пайдаланушыны бұғаттау
+- **Қауіпсіздік құралдары:** сапар қатысушысына шағым беру (әкімші қарайды және бұғаттай алады), «Сапармен бөлісу» — досыңызға тіркелусіз ашылатын сілтеме
+- **Telegram хабарламалары:** бот арқылы брондау мен сапар туралы хабар (TELEGRAM_BOT_TOKEN бапталса)
+- Кіру әрекеттерін шектеу (5 сәтсіз әрекеттен кейін 15 минутқа 429)
+- Әкімші панелі: статистика, шағымдар кезегі, пайдаланушыны бұғаттау
 - Интерфейс екі тілде: қазақша және орысша
 
 ## 3. Скриншоттар
@@ -148,17 +151,21 @@ docker compose up --build     # бірінші рет ~5 минут
 
 Дерекқорды тазалап, демо-деректерді қайта жасау: `docker compose down -v && docker compose up`.
 
+**Telegram хабарламалары (міндетті емес):** @BotFather-де бот жасап, `.env` файлына `TELEGRAM_BOT_TOKEN=...` және `TELEGRAM_BOT_USERNAME=...` жазыңыз. Профиль бетінде «Telegram қосу» батырмасы пайда болады.
+
+**Продакшен:** `PRODUCTION=true` болса, сервер әдепкі JWT құпиясымен және демо-аккаунттармен іске қосылмайды — `JWT_SECRET` және `SEED_DEMO_DATA=false` міндетті.
+
 **Әзірлеу режимі** (hot reload): `docker compose up db`, содан кейін `cd backend && ./mvnw spring-boot:run` және `cd frontend && npm install && npm run dev` → http://localhost:5173.
 
 ## 7. Тесттер және жабу
 
 ```bash
-cd backend && ./mvnw verify        # Checkstyle + 89 unit + 15 integration (Testcontainers) + JaCoCo
+cd backend && ./mvnw verify        # Checkstyle + 97 unit + 18 integration (Testcontainers) + JaCoCo
 cd frontend && npm test            # 19 Vitest тесті
 cd frontend && npx playwright test # 2 e2e сценарий (алдымен docker compose up)
 ```
 
-Backend жабу есебі: `backend/target/site/jacoco/index.html` (жолдар бойынша 88%, сервис/домен қабаты 91%). Толығырақ: [docs/TESTING.md](docs/TESTING.md).
+Backend жабу есебі: `backend/target/site/jacoco/index.html` (жолдар бойынша 86%). Толығырақ: [docs/TESTING.md](docs/TESTING.md).
 
 ## 8. API құжаттамасы
 
@@ -173,10 +180,10 @@ Backend жабу есебі: `backend/target/site/jacoco/index.html` (жолда
 | State | Behavioral | [`trip/TripState`](backend/src/main/java/kz/campusride/trip/TripState.java), `OpenState`, `FullState`, `InProgressState`, … | Сапар күйіне қарай рұқсат етілген әрекеттер |
 | Strategy | Behavioral | [`trip/matching/RideMatchingStrategy`](backend/src/main/java/kz/campusride/trip/matching/RideMatchingStrategy.java) | Іздеу нәтижесін реттеу алгоритмін ауыстыру |
 | Mediator | Behavioral | [`chat/TripChatMediator`](backend/src/main/java/kz/campusride/chat/TripChatMediator.java) | Сапар чатының қатысушыларын үйлестіру |
-| Observer | Behavioral | [`booking/BookingEvent`](backend/src/main/java/kz/campusride/booking/BookingEvent.java) → `NotificationEventListener`, `ChatEventListener` | Брондау модулін хабарламалардан ажырату |
+| Observer | Behavioral | [`booking/BookingEvent`](backend/src/main/java/kz/campusride/booking/BookingEvent.java) → `NotificationEventListener`, `ChatEventListener`; `NotificationChannel` (сайт, Telegram) | Брондау модулін хабарламалардан ажырату |
 | Builder | Creational | [`trip/TripBuilder`](backend/src/main/java/kz/campusride/trip/TripBuilder.java) | Көп параметрлі сапарды қадамдап, тексеріп құру |
 | Singleton (DI) | Creational | Spring бин-контейнері, `TripStates` | Күйсіз объектілердің бір данасы |
-| Adapter | Structural | [`geo/NominatimGeocodingAdapter`](backend/src/main/java/kz/campusride/geo/NominatimGeocodingAdapter.java) | Сыртқы OSM API-ін `GeocodingPort`-қа келтіру |
+| Adapter | Structural | [`geo/NominatimGeocodingAdapter`](backend/src/main/java/kz/campusride/geo/NominatimGeocodingAdapter.java), [`telegram/TelegramClient`](backend/src/main/java/kz/campusride/telegram/TelegramClient.java) | Сыртқы OSM және Telegram API-ін ішкі интерфейске келтіру |
 
 UML диаграммалары, «паттернсіз не бұзылар еді» және баламалар: [docs/PATTERNS.md](docs/PATTERNS.md).
 

@@ -29,6 +29,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-docker-compose-demo-secret-change-me-32-bytes}
       CORS_ORIGINS: http://localhost:3000,http://localhost:5173
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
     ports:
       - "8080:8080"
     healthcheck:
