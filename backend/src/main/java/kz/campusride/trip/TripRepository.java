@@ -36,6 +36,9 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     List<Trip> findByIdIn(Collection<Long> ids);
 
     @EntityGraph(attributePaths = {"driver", "vehicle"})
+    Optional<Trip> findDetailedByShareToken(String shareToken);
+
+    @EntityGraph(attributePaths = {"driver", "vehicle"})
     Page<Trip> findByDriverIdOrderByDepartureTimeDesc(Long driverId, Pageable pageable);
 
     boolean existsByVehicleIdAndStatusIn(Long vehicleId, Collection<TripStatus> statuses);

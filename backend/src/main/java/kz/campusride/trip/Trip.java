@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.function.Supplier;
 import kz.campusride.geo.GeoPoint;
 import kz.campusride.user.User;
 import kz.campusride.vehicle.Vehicle;
@@ -80,6 +81,9 @@ public class Trip {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "share_token", unique = true, length = 32)
+    private String shareToken;
+
     protected Trip() {
         // required by JPA
     }
@@ -120,6 +124,20 @@ public class Trip {
 
     public void cancel() {
         state().cancel(this);
+    }
+
+    /**
+     * Returns the public share token, creating it on first use. A token never changes,
+     * so a link sent to a friend keeps working.
+     *
+     * @param generator source of new tokens
+     * @return share token
+     */
+    public String shareToken(Supplier<String> generator) {
+        if (shareToken == null) {
+            shareToken = generator.get();
+        }
+        return shareToken;
     }
 
     public boolean isDrivenBy(User user) {
