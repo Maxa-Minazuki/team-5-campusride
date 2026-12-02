@@ -7,16 +7,25 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => tokenStore.get());
   const [ready, setReady] = useState(() => !tokenStore.get());
+  // true after the user pressed "log out": protected pages then go home instead of
+  // remembering themselves as the page to return to after the next login.
+  const [signedOut, setSignedOut] = useState(false);
 
-  const logout = useCallback(() => {
+  const endSession = useCallback(() => {
     tokenStore.clear();
     setToken(null);
     setUser(null);
   }, []);
 
+  const logout = useCallback(() => {
+    setSignedOut(true);
+    endSession();
+  }, [endSession]);
+
+  // Expired token or blocked account: the session ends, but the user is sent to login.
   useEffect(() => {
-    onUnauthorized(logout);
-  }, [logout]);
+    onUnauthorized(endSession);
+  }, [endSession]);
 
   // Restores the session on page reload.
   useEffect(() => {
@@ -25,17 +34,18 @@ export function AuthProvider({ children }) {
     api
       .get('/users/me')
       .then((me) => !cancelled && setUser(me))
-      .catch(() => !cancelled && logout())
+      .catch(() => !cancelled && endSession())
       .finally(() => !cancelled && setReady(true));
     return () => {
       cancelled = true;
     };
-  }, [token, user, logout]);
+  }, [token, user, endSession]);
 
   const acceptAuth = useCallback((response) => {
     tokenStore.set(response.token);
     setToken(response.token);
     setUser(response.user);
+    setSignedOut(false);
     setReady(true);
     return response.user;
   }, []);
@@ -48,8 +58,8 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(() => api.get('/users/me').then(setUser), []);
 
   const value = useMemo(
-    () => ({ user, token, ready, login, register, logout, refresh, setUser }),
-    [user, token, ready, login, register, logout, refresh],
+    () => ({ user, token, ready, signedOut, login, register, logout, refresh, setUser }),
+    [user, token, ready, signedOut, login, register, logout, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

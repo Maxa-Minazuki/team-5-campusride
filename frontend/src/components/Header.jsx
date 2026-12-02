@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRealtime } from '../realtime/RealtimeProvider';
@@ -41,7 +41,6 @@ export function Header() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
   const { unread } = useRealtime();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -73,10 +72,7 @@ export function Header() {
               <button
                 type="button"
                 className="nav__logout"
-                onClick={() => {
-                  logout();
-                  navigate('/');
-                }}
+                onClick={logout}
               >
                 {t('nav.logout')}
               </button>
