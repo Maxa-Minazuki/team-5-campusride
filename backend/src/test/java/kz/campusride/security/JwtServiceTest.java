@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.List;
+import kz.campusride.TestFixtures;
 import kz.campusride.config.CampusRideProperties;
 import kz.campusride.user.Role;
 import org.junit.jupiter.api.Test;
@@ -18,9 +19,7 @@ class JwtServiceTest {
     private static final String SECRET = "test-secret-that-is-at-least-32-bytes-long";
 
     private static JwtService serviceAt(java.time.Instant now, String secret) {
-        CampusRideProperties properties = new CampusRideProperties(
-                new CampusRideProperties.Jwt(secret, Duration.ofHours(1)), List.of("edu.kz"), List.of(),
-                new CampusRideProperties.Seed(false), null);
+        CampusRideProperties properties = TestFixtures.properties(secret, List.of("edu.kz"));
         return new JwtService(properties, Clock.fixed(now, ZoneOffset.UTC));
     }
 

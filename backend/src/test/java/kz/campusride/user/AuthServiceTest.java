@@ -8,11 +8,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.Duration;
+import java.time.Clock;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import kz.campusride.common.ApiException;
+import kz.campusride.TestFixtures;
 import kz.campusride.config.CampusRideProperties;
+import kz.campusride.security.LoginAttemptLimiter;
 import kz.campusride.security.JwtService;
 import kz.campusride.user.dto.UserDtos.LoginRequest;
 import kz.campusride.user.dto.UserDtos.RegisterRequest;
@@ -26,6 +29,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
+    private static final String IP = "10.0.0.7";
+
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -38,15 +43,15 @@ class AuthServiceTest {
     private UserMapper userMapper;
 
     private AuthService service;
+    private LoginAttemptLimiter limiter;
 
     @BeforeEach
     void setUp() {
-        CampusRideProperties properties = new CampusRideProperties(
-                new CampusRideProperties.Jwt("x".repeat(32), Duration.ofHours(1)),
-                List.of("edu.kz", " University.KZ "), List.of(), new CampusRideProperties.Seed(false), null);
+        CampusRideProperties properties = TestFixtures.properties("x".repeat(32), List.of("edu.kz", " University.KZ "));
         lenient().when(passwordEncoder.encode(anyString())).thenReturn("hash");
+        limiter = new LoginAttemptLimiter(properties, Clock.fixed(TestFixtures.NOW, ZoneOffset.UTC));
         service = new AuthService(userRepository, facultyRepository, passwordEncoder, jwtService, userMapper,
-                properties);
+                limiter, properties);
     }
 
     private String codeOf(Runnable action) {
@@ -105,9 +110,9 @@ class AuthServiceTest {
         when(userRepository.findByEmailIgnoreCase("known@edu.kz")).thenReturn(Optional.of(user));
         when(userRepository.findByEmailIgnoreCase("ghost@edu.kz")).thenReturn(Optional.empty());
 
-        assertThat(codeOf(() -> service.login(new LoginRequest("known@edu.kz", "wrong1234"))))
+        assertThat(codeOf(() -> service.login(new LoginRequest("known@edu.kz", "wrong1234"), IP)))
                 .isEqualTo("BAD_CREDENTIALS");
-        assertThat(codeOf(() -> service.login(new LoginRequest("ghost@edu.kz", "wrong1234"))))
+        assertThat(codeOf(() -> service.login(new LoginRequest("ghost@edu.kz", "wrong1234"), IP)))
                 .isEqualTo("BAD_CREDENTIALS");
         verify(passwordEncoder).matches("wrong1234", "hash");
     }
@@ -119,7 +124,21 @@ class AuthServiceTest {
         when(userRepository.findByEmailIgnoreCase("blocked@edu.kz")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("right1234", "real-hash")).thenReturn(true);
 
-        assertThat(codeOf(() -> service.login(new LoginRequest("blocked@edu.kz", "right1234"))))
+        assertThat(codeOf(() -> service.login(new LoginRequest("blocked@edu.kz", "right1234"), IP)))
                 .isEqualTo("ACCOUNT_BLOCKED");
+    }
+
+    @Test
+    void shouldLockLoginAfterFiveFailures_evenWithTheRightPassword() {
+        User user = new User("victim@edu.kz", "real-hash", "Victim", Role.PASSENGER, null);
+        lenient().when(userRepository.findByEmailIgnoreCase("victim@edu.kz")).thenReturn(Optional.of(user));
+        for (int i = 0; i < 5; i++) {
+            assertThat(codeOf(() -> service.login(new LoginRequest("victim@edu.kz", "guess" + 0), IP)))
+                    .isEqualTo("BAD_CREDENTIALS");
+        }
+        lenient().when(passwordEncoder.matches("right1234", "real-hash")).thenReturn(true);
+
+        assertThat(codeOf(() -> service.login(new LoginRequest("Victim@EDU.kz", "right1234"), "10.0.0.8")))
+                .isEqualTo("TOO_MANY_ATTEMPTS");
     }
 }

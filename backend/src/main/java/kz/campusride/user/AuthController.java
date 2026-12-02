@@ -2,6 +2,7 @@ package kz.campusride.user;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import kz.campusride.user.dto.UserDtos.AuthResponse;
 import kz.campusride.user.dto.UserDtos.LoginRequest;
@@ -36,7 +37,7 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Log in and receive a JWT access token")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        return authService.login(request, http.getRemoteAddr());
     }
 }

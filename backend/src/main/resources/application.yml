@@ -26,6 +26,8 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  # Behind nginx: take the client address from X-Forwarded-For (only from private-network proxies).
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -54,6 +56,17 @@ campusride:
     base-url: ${GEOCODING_URL:https://nominatim.openstreetmap.org}
     user-agent: CampusRide/1.0 (student project)
     timeout: PT5S
+  security:
+    login-max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
+    login-window: ${LOGIN_WINDOW:PT15M}
+    # PRODUCTION=true refuses the development JWT secret and demo accounts.
+    production: ${PRODUCTION:false}
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    bot-username: ${TELEGRAM_BOT_USERNAME:}
+    api-url: ${TELEGRAM_API_URL:https://api.telegram.org}
+    poll-interval: PT3S
+  public-url: ${PUBLIC_URL:http://localhost:3000}
 
 logging:
   pattern:

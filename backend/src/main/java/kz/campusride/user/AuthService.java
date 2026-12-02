@@ -9,6 +9,7 @@ import kz.campusride.common.ForbiddenException;
 import kz.campusride.common.UnauthorizedException;
 import kz.campusride.config.CampusRideProperties;
 import kz.campusride.security.JwtService;
+import kz.campusride.security.LoginAttemptLimiter;
 import kz.campusride.user.dto.UserDtos.AuthResponse;
 import kz.campusride.user.dto.UserDtos.LoginRequest;
 import kz.campusride.user.dto.UserDtos.RegisterRequest;
@@ -32,6 +33,7 @@ public class AuthService {
     private final FacultyRepository facultyRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginAttemptLimiter loginLimiter;
     private final UserMapper userMapper;
     private final List<String> allowedDomains;
     /** Hash compared against when the e-mail is unknown, so response time does not reveal registered e-mails. */
@@ -39,11 +41,12 @@ public class AuthService {
 
     public AuthService(UserRepository userRepository, FacultyRepository facultyRepository,
                        PasswordEncoder passwordEncoder, JwtService jwtService, UserMapper userMapper,
-                       CampusRideProperties properties) {
+                       LoginAttemptLimiter loginLimiter, CampusRideProperties properties) {
         this.userRepository = userRepository;
         this.facultyRepository = facultyRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginLimiter = loginLimiter;
         this.userMapper = userMapper;
         this.allowedDomains = properties.allowedEmailDomains().stream()
                 .map(domain -> domain.strip().toLowerCase(Locale.ROOT))
@@ -76,15 +79,27 @@ public class AuthService {
         return authResponse(user);
     }
 
+    /**
+     * Logs in. Failed attempts are limited per e-mail and per client address.
+     *
+     * @param request credentials
+     * @param address client address
+     * @return token and profile
+     */
     @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(normalize(request.email())).orElse(null);
+    public AuthResponse login(LoginRequest request, String address) {
+        String email = normalize(request.email());
+        loginLimiter.check(email, address);
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
         String hash = user == null ? dummyHash : user.getPasswordHash();
         boolean passwordMatches = !exceedsBcryptLimit(request.password())
                 && passwordEncoder.matches(request.password(), hash);
         if (user == null || !passwordMatches) {
+            loginLimiter.recordFailure(email, address);
+            log.info("Failed login attempt from {}", address);
             throw new UnauthorizedException("BAD_CREDENTIALS", "Invalid email or password");
         }
+        loginLimiter.recordSuccess(email);
         if (!user.isEnabled()) {
             throw new ForbiddenException("ACCOUNT_BLOCKED", "Account is blocked");
         }

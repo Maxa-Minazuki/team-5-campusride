@@ -2,7 +2,9 @@ package kz.campusride;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import kz.campusride.booking.Booking;
+import kz.campusride.config.CampusRideProperties;
 import kz.campusride.geo.GeoPoint;
 import kz.campusride.trip.Trip;
 import kz.campusride.user.Faculty;
@@ -22,6 +24,16 @@ public final class TestFixtures {
     public static final GeoPoint CAMPUS = new GeoPoint(43.2556, 76.9441);
 
     private TestFixtures() {
+    }
+
+    /** Application settings for unit tests: 5 login attempts per 15 minutes, no Telegram. */
+    public static CampusRideProperties properties(String jwtSecret, List<String> domains) {
+        return new CampusRideProperties(
+                new CampusRideProperties.Jwt(jwtSecret, Duration.ofHours(1)), domains, List.of(),
+                new CampusRideProperties.Seed(false), null,
+                new CampusRideProperties.Security(5, Duration.ofMinutes(15), false),
+                new CampusRideProperties.Telegram("", "", "https://api.telegram.org", Duration.ofSeconds(3)),
+                "http://localhost:3000");
     }
 
     public static User user(long id, Role role) {
