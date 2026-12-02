@@ -10,6 +10,9 @@ import kz.campusride.booking.Booking;
 import kz.campusride.booking.BookingRepository;
 import kz.campusride.chat.ChatMessage;
 import kz.campusride.chat.ChatMessageRepository;
+import kz.campusride.complaint.Complaint;
+import kz.campusride.complaint.ComplaintReason;
+import kz.campusride.complaint.ComplaintRepository;
 import kz.campusride.config.CampusRideProperties;
 import kz.campusride.geo.GeoPoint;
 import kz.campusride.rating.Rating;
@@ -56,12 +59,13 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final BookingRepository bookings;
     private final ChatMessageRepository messages;
     private final RatingRepository ratings;
+    private final ComplaintRepository complaints;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
     public DemoDataSeeder(CampusRideProperties properties, UserRepository users, FacultyRepository faculties,
                           VehicleRepository vehicles, TripRepository trips, BookingRepository bookings,
-                          ChatMessageRepository messages, RatingRepository ratings,
+                          ChatMessageRepository messages, RatingRepository ratings, ComplaintRepository complaints,
                           PasswordEncoder passwordEncoder, Clock clock) {
         this.properties = properties;
         this.users = users;
@@ -71,6 +75,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.bookings = bookings;
         this.messages = messages;
         this.ratings = ratings;
+        this.complaints = complaints;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
@@ -135,6 +140,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         ratings.save(new Rating(done, second, driver, 4, "Уақытында келді", ratedAt));
         ratings.save(new Rating(done, driver, first, 5, null, ratedAt));
         ratings.save(new Rating(done, driver, second, 5, null, ratedAt));
+        complaints.save(new Complaint(done, second, driver, ComplaintReason.RUDE_BEHAVIOUR,
+                "Жолда музыканы өте қатты қойды, өтінсем де бәсеңдетпеді", ratedAt));
     }
 
     private User user(String email, String name, Role role, String facultyCode, String hash) {
