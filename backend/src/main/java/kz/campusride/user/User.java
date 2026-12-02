@@ -51,6 +51,12 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "telegram_chat_id", unique = true)
+    private Long telegramChatId;
+
+    @Column(name = "telegram_link_code", unique = true, length = 32)
+    private String telegramLinkCode;
+
     protected User() {
         // required by JPA
     }
@@ -83,6 +89,30 @@ public class User {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    /** Starts linking: the code is sent to the bot as /start &lt;code&gt;. */
+    public void startTelegramLink(String code) {
+        this.telegramLinkCode = code;
+    }
+
+    /** Finishes linking: the chat id is known, the one-time code is consumed. */
+    public void linkTelegram(Long chatId) {
+        this.telegramChatId = chatId;
+        this.telegramLinkCode = null;
+    }
+
+    public void unlinkTelegram() {
+        this.telegramChatId = null;
+        this.telegramLinkCode = null;
+    }
+
+    public Long getTelegramChatId() {
+        return telegramChatId;
+    }
+
+    public boolean isTelegramLinked() {
+        return telegramChatId != null;
     }
 
     public Long getId() {
