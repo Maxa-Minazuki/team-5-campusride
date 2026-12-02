@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { SeatDots } from './SeatDots';
 import { Price } from './Price';
 import { StatusBadge } from './StatusBadge';
+import { Avatar } from './Avatar';
 
 export function formatDistance(t, meters) {
   if (meters === null || meters === undefined) return null;
@@ -45,7 +46,8 @@ export function TripTicket({ trip, active = false, onHover, showStatus = false }
       </div>
 
       <div className="ticket__foot">
-        <span className="ticket__driver">
+        <span className="ticket__driver driver-chip">
+          <Avatar name={trip.driver.fullName} size="sm" />
           {trip.driver.fullName}
           {trip.driver.ratingCount > 0 && <span className="stars-inline">★ {trip.driver.rating}</span>}
         </span>

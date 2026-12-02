@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { useRealtime } from '../../realtime/RealtimeProvider';
 import { useAsync } from '../../lib/useAsync';
 import { StatusBadge } from '../../components/StatusBadge';
+import { Avatar } from '../../components/Avatar';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { useAction } from './useAction';
 
@@ -40,7 +41,8 @@ export function DriverPanel({ trip, onChanged }) {
       <ul className="requests">
         {list.map((b) => (
           <li key={b.id} className="request">
-            <div>
+            <Avatar name={b.passenger.fullName} />
+            <div className="request__who">
               <strong>{b.passenger.fullName}</strong>
               <div className="small muted">
                 {t('trip.seats')}: {b.seats}, {formatDateTime(b.createdAt)}

@@ -13,6 +13,8 @@ import { PassengerActions } from './trip/PassengerActions';
 import { DriverPanel } from './trip/DriverPanel';
 import { ChatPanel } from './trip/ChatPanel';
 import { RatingPanel } from './trip/RatingPanel';
+import { ParticipantsPanel } from './trip/ParticipantsPanel';
+import { Avatar } from '../components/Avatar';
 
 export default function TripPage() {
   const { id } = useParams();
@@ -69,6 +71,7 @@ export default function TripPage() {
           <section className="panel driver-card">
             <h2 className="small muted">{t('trip.driver')}</h2>
             <p className="driver-card__name">
+              <Avatar name={trip.driver.fullName} />
               {trip.driver.fullName}
               {trip.driver.ratingCount > 0 && (
                 <span className="stars-inline">
@@ -98,6 +101,7 @@ export default function TripPage() {
             <PassengerActions trip={trip} viewer={viewer} onChanged={reload} />
           )}
           {viewer.canChat && <ChatPanel trip={trip} />}
+          {viewer.canChat && <ParticipantsPanel trip={trip} />}
           {viewer.canChat && trip.status === 'COMPLETED' && <RatingPanel tripId={trip.id} />}
         </div>
       </div>

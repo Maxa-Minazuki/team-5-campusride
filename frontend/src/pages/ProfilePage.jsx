@@ -6,6 +6,7 @@ import { useAsync } from '../lib/useAsync';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { useAction } from './trip/useAction';
+import { TelegramCard } from './profile/TelegramCard';
 
 function ProfileForm() {
   const { user, setUser } = useAuth();
@@ -143,6 +144,7 @@ export default function ProfilePage() {
       <div className="profile__grid">
         <div className="stack">
           <ProfileForm key={user.id} />
+          <TelegramCard />
           <ReceivedRatings userId={user.id} />
         </div>
         {user.role === 'DRIVER' && <Vehicles />}

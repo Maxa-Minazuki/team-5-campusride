@@ -12,6 +12,7 @@ import MyTripsPage from './pages/MyTripsPage';
 import ProfilePage from './pages/ProfilePage';
 import NotificationsPage from './pages/NotificationsPage';
 import AdminPage from './pages/AdminPage';
+import SharePage from './pages/SharePage';
 
 function NotFound() {
   const { t } = useI18n();
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/s/:token" element={<SharePage />} />
         <Route path="/trips" element={<RequireAuth><SearchPage /></RequireAuth>} />
         <Route
           path="/trips/new"

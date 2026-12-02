@@ -5,6 +5,7 @@ import { useAsync } from '../lib/useAsync';
 import { Pagination } from '../components/Pagination';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { useAction } from './trip/useAction';
+import { ComplaintsPanel } from './admin/ComplaintsPanel';
 
 function Counter({ title, values, labelPrefix }) {
   const { t } = useI18n();
@@ -47,8 +48,13 @@ export default function AdminPage() {
             <h2 className="small muted">{t('admin.ratings')}</h2>
             <p className="counter__total">{stats.data.ratings}</p>
           </section>
+          <section className={`panel counter ${stats.data.openComplaints > 0 ? 'counter--alert' : ''}`}>
+            <h2 className="small muted">{t('admin.openComplaints')}</h2>
+            <p className="counter__total">{stats.data.openComplaints}</p>
+          </section>
         </div>
       )}
+      <ComplaintsPanel onChanged={() => { stats.reload(); users.reload(); }} />
       <h2>{t('admin.users')}</h2>
       <ErrorNotice error={error} />
       <div className="table-wrap">
